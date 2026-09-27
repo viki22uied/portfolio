@@ -1,0 +1,14 @@
+<!--
+  Netlify Forms detection shim.
+  Next.js renders the real contact form client-side (components/contact.tsx),
+  so Netlify's build-time HTML scanner never sees a <form> tag in that page's
+  output. This static file — shipped as-is into the deploy — mirrors the same
+  form name/fields so Netlify registers the form and can receive submissions
+  posted via fetch() from the real form. This page itself is never visited.
+-->
+<form name="contact" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input type="text" name="name" />
+  <input type="email" name="email" />
+  <textarea name="message"></textarea>
+  <input type="text" name="bot-field" />
+</form>
