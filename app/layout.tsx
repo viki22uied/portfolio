@@ -7,6 +7,7 @@ const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: '--font-mon
 const sourceSerif = Source_Serif_4({ subsets: ["latin"], variable: '--font-serif', display: 'swap' });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://vignesh-kumar-u.netlify.app'),
   title: 'Vignesh Kumar U | Quantitative Researcher · WorldQuant BRAIN Gold',
   description: 'WorldQuant BRAIN — Gold Level. IEEE published researcher. IQC 2026 Top 20% globally (142-country field). SEBI Global FinTech Festival Top 30 National. Building at the intersection of finance, AI, and data engineering.',
   icons: {
