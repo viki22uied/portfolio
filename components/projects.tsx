@@ -1,324 +1,82 @@
-"use client";
+import { Chapter } from "@/components/chapter";
+import { DeepWork } from "@/components/deepwork";
+import { LineFigure, type FigureName } from "@/components/line-figure";
+import { RevealText } from "@/components/ui/reveal-text";
 
-import { useState, useEffect, useRef, useCallback } from "react";
-import Image from "next/image";
-import { X, Github, ExternalLink, Play, ChevronLeft, ChevronRight, Zap, ShieldCheck, Wallet, BookOpen } from "lucide-react";
-import { SectionLabel } from "@/components/section-label";
+const gh = (repo: string) => `https://github.com/viki22uied/${repo}`;
 
-interface Project {
-  id: string;
-  ticker: string;
-  title: string;
-  subtitle: string;
-  longDescription: string;
-  tags: string[];
-  techStack: string[];
-  thumbnail: string;
-  images: string[];
-  github: string;
-  liveUrl?: string;
-  videoUrl?: string;
-  year: string;
-  status: "Live" | "In Development" | "Archived";
-  icon: React.ReactNode;
-  featured?: boolean;
-}
-
-const projects: Project[] = [
-  {
-    id: "deep-work-ai",
-    ticker: "DWAI",
-    title: "Deep Work AI Console",
-    subtitle: "Top 50 Globally — Logitech DevStudio 2026",
-    longDescription: "AI-powered deep work plugin for the Logitech MX Creative Console. Integrates with Logitech Options+ via the SDK to provide Meeting Mode, Context Anchoring, Queue Interruption management, and workspace restoration. Built with a Python service layer, PyQt6 timeline UI overlay, scikit-learn focus scoring, and Node.js IPC bridge for hardware-mapped controls.",
-    tags: ["AI", "Plugin", "Productivity"],
-    techStack: ["Python", "Node.js", "scikit-learn", "PyQt6", "Logitech SDK"],
-    thumbnail: "/projects/deep-work-ai.png",
-    images: ["/projects/deep-work-ai.png"],
-    github: "https://github.com/viki22uied/Deepworkai",
-    liveUrl: "https://www.youtube.com/watch?v=XWE-0LSkKNs&t=2s",
-    videoUrl: "https://www.youtube.com/embed/Dk-PucXtzNE",
-    year: "2026",
-    status: "Live",
-    icon: <Zap size={22} className="text-white" />,
-    featured: true,
-  },
-  {
-    id: "fraud-detection",
-    ticker: "FRDX",
-    title: "Financial Crime Detection Pipeline",
-    subtitle: "Graph analytics and ML on transaction data",
-    longDescription: "Fraud detection pipeline that finds money moving in circles between accounts with NetworkX, and scores risk with a trained scikit-learn model next to simple rules. It has an API, exports data for Tableau, and runs in Docker. Tested on made-up data.",
-    tags: ["Finance", "ML", "Data"],
-    techStack: ["Python", "NetworkX", "Tableau", "Docker", "Pandas", "SQL"],
-    thumbnail: "/projects/fraud-detection.png",
-    images: ["/projects/fraud-detection.png"],
-    github: "https://github.com/viki22uied/Financial-Crime-Detection-Pipeline",
-    videoUrl: "",
-    year: "2024",
-    status: "Live",
-    icon: <ShieldCheck size={22} className="text-white" />,
-  },
-  {
-    id: "hercules-finance",
-    ticker: "HERC",
-    title: "Hercules Finance AI",
-    subtitle: "Top 30 National — SEBI Global FinTech Festival 2025",
-    longDescription: "Financial planning platform for gig workers — Top 30 National at SEBI Global FinTech Festival 2025. Built income forecasting tailored to non-linear income streams, crisis simulation, and financial risk modelling. Gemini AI powers personalized recommendations. Multilingual interface. Also placed Top 100 out of 3,500+ teams at Mumbai Hacks 2025.",
-    tags: ["Finance", "AI", "FinTech"],
-    techStack: ["Next.js", "Gemini AI", "TypeScript", "FastAPI", "PostgreSQL"],
-    thumbnail: "/projects/hercules-finance.png",
-    images: ["/projects/hercules-finance.png"],
-    github: "https://github.com/viki22uied/Hercules-tasvi",
-    videoUrl: "",
-    year: "2025",
-    status: "Live",
-    icon: <Wallet size={22} className="text-white" />,
-  },
-  {
-    id: "ai-learning-aid",
-    ticker: "LRNA",
-    title: "AI-Powered Learning Aid",
-    subtitle: "Turns voice notes into study guides",
-    longDescription: "Turns a voice note into a transcript and key concepts, then finds free learning resources by meaning with FAISS or Qdrant vector search. FastAPI backend, Next.js website, and Whisper for speech to text. Resources come from open sources such as Wikipedia, OpenStax and arXiv.",
-    tags: ["AI", "ML", "Data"],
-    techStack: ["FastAPI", "FAISS", "Qdrant", "Docker", "Python", "Embeddings"],
-    thumbnail: "/projects/learning-aid.png",
-    images: ["/projects/learning-aid.png"],
-    github: "https://github.com/viki22uied/LEARNING-AID",
-    videoUrl: "",
-    year: "2025",
-    status: "Live",
-    icon: <BookOpen size={22} className="text-white" />,
-  },
+const more: { name: string; repo: string; what: string; tools: string; figure: FigureName; label: string }[] = [
+  { name: "RakshaSetu", repo: "Raksha", what: "Tourist safety system; an LSTM autoencoder flags unusual movement", tools: "Keras, TypeScript, MongoDB", figure: "dish", label: "Line drawing of a dish that turns to follow the pointer" },
+  { name: "Intent Divergence Engine", repo: "intent-divergence-engine", what: "Tests whether AI-written code does what the request asked for", tools: "LLM APIs, Hypothesis, GitHub Actions", figure: "branches", label: "Line drawing of a branch that leaves the main line and comes back" },
+  { name: "Drift Monitor", repo: "silent", what: "Tells you when the data going into a model has changed", tools: "FastAPI, SciPy, scikit-learn", figure: "riffle", label: "Line drawing of a tray of cards; one card stands up from the rest" },
+  { name: "Invoice Review OpenEnv", repo: "Open", what: "Benchmark that scores AI agents on invoice and procurement review", tools: "OpenEnv, Python, Docker", figure: "slow", label: "Line drawing of crates passing through a checking gate" },
+  { name: "Project Rainfall", repo: "project-rainfall", what: "Crime data platform with entity resolution, case clustering and an audit trail", tools: "Python, Node.js, Zoho Catalyst", figure: "hub", label: "Line drawing of tiles linked to one centre" },
+  { name: "Aadhya", repo: "Aadhya", what: "Wealth advisor chat where the LLM talks and tested code does every calculation", tools: "Groq, FastAPI, Next.js", figure: "vault", label: "Line drawing of a vault door with a turning dial" },
+  { name: "People’s Priorities", repo: "Priorities", what: "Groups citizen reports in many languages into ranked local priorities", tools: "Gemini, FastAPI, Firestore", figure: "settle", label: "Line drawing of loose tiles that settle into a tree" },
 ];
 
-const mono = { fontFamily: "'JetBrains Mono', 'Fira Code', monospace" } as const;
-
-const tagColors: Record<string, string> = {
-  Finance: "border-[var(--gold)]/50 text-[var(--gold)]",
-  ML: "border-[var(--amber)]/50 text-[var(--amber)]",
-  Data: "border-[var(--gold)]/40 text-[var(--text-secondary)]",
-  AI: "border-[var(--amber)]/60 text-[var(--amber)]",
-  Plugin: "border-[var(--gold)]/45 text-[var(--gold)]",
-  Productivity: "border-[var(--amber)]/45 text-[var(--amber)]",
-  FinTech: "border-[var(--amber)]/55 text-[var(--amber)]",
-};
-
-function statusColor(s: Project["status"]) {
-  if (s === "Live") return "bg-[var(--green)]";
-  if (s === "In Development") return "bg-[var(--amber)]";
-  return "bg-[var(--text-secondary)]";
-}
-
-function ProjectImage({ src, alt, icon, title }: { src: string; alt: string; icon?: React.ReactNode; title?: string }) {
-  const [error, setError] = useState(false);
-  if (error) {
-    return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[var(--bg-tertiary)]">
-        <div className="text-[var(--gold)]">{icon}</div>
-        <p className="text-sm font-medium text-[var(--gold)]">{title}</p>
-      </div>
-    );
-  }
-  return <Image src={src} alt={alt} fill className="object-cover" loading="lazy" onError={() => setError(true)} />;
-}
-
-function ProjectModal({ project, onClose, onNext, onPrev }: { project: Project; onClose: () => void; onNext: () => void; onPrev: () => void }) {
-  const [activeTab, setActiveTab] = useState<"overview" | "demo">("overview");
-  const [currentImage, setCurrentImage] = useState(0);
-
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = ""; };
-  }, []);
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      if (e.key === "ArrowRight") onNext();
-      if (e.key === "ArrowLeft") onPrev();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [onClose, onNext, onPrev]);
-
-  return (
-    <div className="project-modal-backdrop" onClick={onClose}>
-      <div className="project-modal" onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} className="project-modal-close" aria-label="Close modal"><X size={20} /></button>
-        <div className="project-modal-grid">
-          <div className="project-modal-media">
-            <div className="project-modal-tabs">
-              <button onClick={() => setActiveTab("overview")} className={`project-modal-tab ${activeTab === "overview" ? "active" : ""}`}>Screenshots</button>
-              {project.videoUrl && (
-                <button onClick={() => setActiveTab("demo")} className={`project-modal-tab ${activeTab === "demo" ? "active" : ""}`}><Play size={12} className="fill-current" /> Demo Video</button>
-              )}
-            </div>
-            {activeTab === "overview" ? (
-              <div className="project-modal-gallery">
-                <div className="relative aspect-video w-full overflow-hidden rounded-lg border border-[var(--border-color)]">
-                  <ProjectImage src={project.images[currentImage]} alt={`${project.title} screenshot`} icon={project.icon} title={project.title} />
-                  {project.images.length > 1 && (
-                    <>
-                      <button onClick={() => setCurrentImage((p) => p === 0 ? project.images.length - 1 : p - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-1.5 text-white backdrop-blur-sm hover:bg-black/70" aria-label="Previous image"><ChevronLeft size={18} /></button>
-                      <button onClick={() => setCurrentImage((p) => p === project.images.length - 1 ? 0 : p + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/50 p-1.5 text-white backdrop-blur-sm hover:bg-black/70" aria-label="Next image"><ChevronRight size={18} /></button>
-                    </>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="project-modal-video">
-                <iframe src={project.videoUrl} title={`${project.title} demo`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen className="aspect-video w-full rounded-lg border border-[var(--border-color)]" />
-              </div>
-            )}
-          </div>
-          <div className="project-modal-info">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className={`inline-block h-2 w-2 rounded-full ${statusColor(project.status)}`} />
-                <span className="text-xs font-medium text-[var(--text-secondary)]" style={mono}>${project.ticker} · {project.status} · {project.year}</span>
-              </div>
-              <h2 className="mt-3 text-2xl font-bold leading-tight md:text-3xl">{project.title}</h2>
-              <p className="mt-1 text-sm text-[var(--gold)]">{project.subtitle}</p>
-              <p className="mt-5 text-sm leading-relaxed text-[var(--text-secondary)]">{project.longDescription}</p>
-              <div className="mt-6">
-                <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.15em] text-[var(--text-secondary)]">Tech Stack</h4>
-                <div className="flex flex-wrap gap-2">
-                  {project.techStack.map((tech) => (
-                    <span key={tech} className="rounded-md border border-[var(--border-color)] bg-[var(--bg-tertiary)] px-2.5 py-1 text-xs font-medium">{tech}</span>
-                  ))}
-                </div>
-              </div>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {project.tags.map((tag) => (
-                  <span key={tag} className={`rounded-full border px-3 py-1 text-xs font-medium ${tagColors[tag] || "border-[var(--border-color)] text-[var(--text-secondary)]"}`}>{tag}</span>
-                ))}
-              </div>
-            </div>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href={project.github} target="_blank" rel="noopener noreferrer" className="project-btn project-btn-primary"><Github size={16} /> View on GitHub</a>
-              {project.liveUrl && (<a href={project.liveUrl} target="_blank" rel="noopener noreferrer" className="project-btn project-btn-secondary"><ExternalLink size={16} /> Live Demo</a>)}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
+// Every number here is taken from the project's own README.
 export function Projects() {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
-  const [visible, setVisible] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { setVisible(true); observer.disconnect(); } },
-      { threshold: 0.05 }
-    );
-    if (rootRef.current) observer.observe(rootRef.current);
-    return () => observer.disconnect();
-  }, []);
-
-  const handleNext = useCallback(() => {
-    setActiveIndex((prev) => prev !== null ? (prev + 1) % projects.length : null);
-  }, []);
-
-  const handlePrev = useCallback(() => {
-    setActiveIndex((prev) => prev !== null ? (prev - 1 + projects.length) % projects.length : null);
-  }, []);
-
   return (
-    <>
-      <section id="projects" className="system-section">
-        <div ref={rootRef} className="mx-auto max-w-6xl">
-          <SectionLabel index="04" eyebrow="The Builds" formula="∫ ship · iterate dt" />
-          <h2 className="text-4xl font-semibold md:text-5xl">Open Positions</h2>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-            Four holdings in the book — every one shipped. Click a position for the full research note, screenshots, and demo.
-          </p>
-
-          <div className="mt-10 flex flex-col gap-5">
-            {projects.map((p, i) => (
-              <article
-                key={p.id}
-                onClick={() => setActiveIndex(i)}
-                className="group cursor-pointer overflow-hidden rounded-xl border transition-all duration-300 hover:-translate-y-1"
-                style={{
-                  borderColor: "var(--border-color)",
-                  background: "color-mix(in srgb, var(--bg-secondary) 94%, black 6%)",
-                  opacity: visible ? 1 : 0,
-                  transform: visible ? "translateY(0)" : "translateY(24px)",
-                  transition: `opacity 0.55s ease ${i * 0.1}s, transform 0.55s ease ${i * 0.1}s, border-color 0.3s ease, box-shadow 0.3s ease`,
-                  boxShadow: "none",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = "rgba(0,220,130,0.5)";
-                  e.currentTarget.style.boxShadow = "0 20px 40px -24px var(--shadow-gold)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = "var(--border-color)";
-                  e.currentTarget.style.boxShadow = "none";
-                }}
-              >
-                <div className="flex flex-col md:flex-row">
-                  {/* Image side */}
-                  <div className="relative aspect-video w-full flex-shrink-0 overflow-hidden md:aspect-auto md:w-[38%]">
-                    <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-105">
-                      <ProjectImage src={p.thumbnail} alt={p.title} icon={p.icon} title={p.title} />
-                    </div>
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent to-[rgba(3,7,18,0.65)] md:bg-gradient-to-r" />
-                    {p.featured && (
-                      <span
-                        className="absolute left-3 top-3 rounded border px-2 py-0.5 text-[10px] font-bold tracking-widest"
-                        style={{ ...mono, borderColor: "var(--gold)", color: "#03140b", background: "var(--gold)" }}
-                      >
-                        FLAGSHIP
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Data side */}
-                  <div className="flex flex-1 flex-col justify-between p-5 md:p-6">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-lg font-bold" style={{ ...mono, color: "var(--gold)" }}>${p.ticker}</span>
-                        <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest" style={{ ...mono, color: "var(--text-secondary)" }}>
-                          <span className={`inline-block h-1.5 w-1.5 rounded-full ${statusColor(p.status)}`} />
-                          {p.status}
-                        </span>
-                        <span className="text-xs" style={{ ...mono, color: "var(--text-secondary)" }}>{p.year}</span>
-                      </div>
-                      <h3 className="mt-3 text-xl font-bold md:text-2xl" style={{ color: "var(--text-primary)" }}>{p.title}</h3>
-                      <p className="mt-1 text-sm" style={{ color: "var(--amber)" }}>{p.subtitle}</p>
-                      <p className="mt-3 line-clamp-2 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>{p.longDescription}</p>
-                    </div>
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
-                      {p.techStack.slice(0, 5).map((t) => (
-                        <span
-                          key={t}
-                          className="rounded border px-2 py-0.5 text-[11px]"
-                          style={{ ...mono, borderColor: "var(--border-color)", color: "var(--text-secondary)" }}
-                        >
-                          {t}
-                        </span>
-                      ))}
-                      <span
-                        className="ml-auto text-xs font-semibold tracking-wider transition-transform duration-300 group-hover:translate-x-1"
-                        style={{ ...mono, color: "var(--gold)" }}
-                      >
-                        OPEN POSITION →
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
+    <section id="projects" aria-label="Projects">
+      <h2 className="visually-hidden">Work, with the test results</h2>
+      <DeepWork />
+      <Chapter
+        act="paperpulse" side="end" name="PaperPulse" tools="Python, Postgres, dbt, Airflow, Docker, GitHub Actions"
+        steps={["Loads new arXiv papers into Postgres every weekday", "Runs 26 data tests on every build", "Ranks the papers by your interests"]}
+        stops={[0.24, 0.62]}
+        result="1,700+ papers" note="loaded in the first run" caption="One sheet for each of 1,700 papers"
+        links={[{ label: "Code", href: gh("PaperPulse") }, { label: "PyPI package", href: "https://pypi.org/project/paperpulse/" }]}
+      />
+      <Chapter
+        act="refresh" name="Content Refresh Scoring" tools="scikit-learn, pandas, DuckDB"
+        steps={["Starts with 30,000 web pages", "Scores the risk that each one loses search traffic", "Tells an editor which to fix first"]}
+        stops={[0.24, 0.6]}
+        result="0.75 AUC" note="on clients the model had never seen, against 0.63 for a simple rule. A different client split gave 0.61, and the report says so."
+        caption="One dot per page. Positions are generated to overlap as a 0.75 AUC does"
+        links={[{ label: "Code", href: gh("ML") }, { label: "Full report", href: `${gh("ML")}/blob/main/work/capstone_report.md` }]}
+      />
+      <Chapter
+        act="plumbline" side="end" name="Plumbline" tools="Python, C++, FastAPI, Docker"
+        steps={["Takes a model that prices derivatives", "Checks it against known mathematics", "Explains each failure in plain language"]}
+        stops={[0.26, 0.74]}
+        result="384 tests" note="with 93% coverage of the core, on Linux, macOS and Windows"
+        caption="One weight for each test. They hang at Black-Scholes prices; I moved a few to show a failure"
+        links={[{ label: "Code", href: gh("plumbline") }]}
+      />
+      <Chapter
+        act="crime" name="Financial Crime Detection" tools="scikit-learn, NetworkX, Prometheus, Docker, Tableau"
+        steps={["Follows payments from account to account", "Finds money that goes round and comes back", "Scores every payment with a trained model"]}
+        stops={[0.28, 0.66]}
+        result="0.97 precision" note="at 0.81 recall on later payments it never saw. The data is synthetic; real fraud is harder."
+        caption="Generated payments, not customer data"
+        links={[{ label: "Code", href: gh("Financial-Crime-Detection-Pipeline") }]}
+      />
+      <Chapter
+        act="aid" side="end" name="LEARNING-AID" tools="Whisper, spaCy, KeyBERT, FAISS, Qdrant, FastAPI, Next.js"
+        steps={["Listens to speech", "Writes it down and picks out the key ideas", "Finds free lessons on the same subject by meaning"]}
+        stops={[0.2, 0.56]}
+        result="3 ms" note="to search 50,000 vectors on a laptop. Ten seconds of speech take 1.7 seconds to write down."
+        caption="50,000 dots. The sound is the project’s own test recording (Mini LibriSpeech, CC BY 4.0); the search runs over generated points"
+        links={[{ label: "Code", href: gh("LEARNING-AID") }]}
+      />
+      <div className="gallery">
+        <div className="gallery-stage">
+          <RevealText as="h3" type="words" className="container section-title">More AI and ML projects</RevealText>
+          <ul className="gallery-row">
+            {more.map((p) => (
+              <li key={p.repo}>
+                <a href={gh(p.repo)}>
+                  <LineFigure name={p.figure} label={p.label} />
+                  <span className="gallery-name">{p.name}</span>
+                  <span>{p.what}</span>
+                  <span className="tools">{p.tools}</span>
+                </a>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
-      </section>
-      {activeIndex !== null && <ProjectModal project={projects[activeIndex]} onClose={() => setActiveIndex(null)} onNext={handleNext} onPrev={handlePrev} />}
-    </>
+      </div>
+    </section>
   );
 }

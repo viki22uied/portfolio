@@ -1,49 +1,26 @@
-"use client";
-
-import { Navbar } from "@/components/navbar";
+import { SiteFrame } from "@/components/site-frame";
 import { Hero } from "@/components/hero";
-import { Achievements } from "@/components/achievements";
-import { About } from "@/components/about";
-import { Skills } from "@/components/skills";
 import { Projects } from "@/components/projects";
-import { Contact } from "@/components/contact";
-import { CurvedSeparator } from "@/components/curved-separator";
-import { PortfolioAssistant } from "@/components/portfolio-assistant";
+import { About } from "@/components/about";
 import { Timeline } from "@/components/timeline";
-import { Footer } from "@/components/footer";
-import { BackToTop } from "@/components/back-to-top";
+import { Education } from "@/components/education";
 import { Publications } from "@/components/publications";
-import { QuantDashboard } from "@/components/quant-dashboard";
-import { useGsapSectionReveal } from "@/hooks/use-gsap-section-reveal";
+import { Skills } from "@/components/skills";
+import { Achievements } from "@/components/achievements";
+import { Contact } from "@/components/contact";
 
 export function PortfolioShell() {
-  useGsapSectionReveal(true);
-
   return (
-    <div className="theme-transition">
-      <main className="relative z-10">
-        <Navbar />
-        <Hero />
-        <CurvedSeparator />
-        <About />
-        <CurvedSeparator />
-        <QuantDashboard />
-        <CurvedSeparator />
-        <Skills />
-        <CurvedSeparator />
-        <Projects />
-        <CurvedSeparator />
-        <Achievements />
-        <CurvedSeparator />
-        <Timeline />
-        <CurvedSeparator />
-        <Publications />
-        <CurvedSeparator />
-        <Contact />
-        <Footer />
-        <PortfolioAssistant />
-        <BackToTop />
-      </main>
-    </div>
+    <SiteFrame>
+      <Hero />
+      <Projects />
+      <About />
+      <Timeline />
+      <Education />
+      <Publications />
+      <Skills />
+      <Achievements />
+      <Contact />
+    </SiteFrame>
   );
 }
