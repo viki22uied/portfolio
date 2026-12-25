@@ -3,12 +3,11 @@
  * nav: edge-aligned over the scene · footer: one line · signature: gradient descent the visitor can drop on the surface · axes: dark/grotesk-sans/warm · posture: committed · v2.0.0 */
 /* Hallmark · pre-emit critique: whole page rebuilt; each project scene shows that project's own data or product */
 @import "tailwindcss";
-@import "tw-animate-css";
 @import "./tokens.css";
 @import "./base.css";
 
 h1, h2, h3 { line-height: 1.02; }
-.num, .readout dd { font-variant-numeric: tabular-nums; }
+.readout dd { font-variant-numeric: tabular-nums; }
 
 /* Header */
 .site-head { position: fixed; inset: 0 0 auto; z-index: var(--z-sticky-nav); background: color-mix(in oklab, var(--color-paper) 90%, transparent); }
@@ -30,7 +29,6 @@ h1, h2, h3 { line-height: 1.02; }
 .links a, figcaption a { text-decoration-line: underline; }
 .links a:hover, figcaption a:hover { text-decoration-line: none; }
 
-.rv-mask { padding-block-end: 0.16em; margin-block-end: -0.16em; }
 
 /* The fixed scene */
 .scene { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
@@ -73,7 +71,7 @@ h1, h2, h3 { line-height: 1.02; }
 .chapter-body { display: grid; align-content: center; gap: var(--space-lg); }
 .chapter-steps, .skill-list, .flight, .drum ul, .gallery-row, .role ul { list-style: none; margin: 0; padding: 0; }
 .chapter-steps { display: grid; gap: var(--space-md); align-items: center; }
-.chapter-steps, .chapter-line { font-size: clamp(1.5rem, 2.2vw, 2.125rem); font-weight: 500; line-height: 1.18; letter-spacing: -0.02em; text-wrap: balance; }
+.chapter-steps { font-size: clamp(1.5rem, 2.2vw, 2.125rem); font-weight: 500; line-height: 1.18; letter-spacing: -0.02em; text-wrap: balance; }
 .chapter-foot { display: grid; gap: var(--space-sm); }
 .tools, .caption { font-size: var(--text-sm); color: var(--color-muted); }
 .result { color: var(--color-ink-2); }
@@ -235,7 +233,7 @@ html:not(.js-motion) .drum [aria-hidden] { display: none; }
   .chapter[data-side="end"] .chapter-stage { grid-template-columns: minmax(0, 1fr); }
   .chapter[data-side="end"] .chapter-stage > * { grid-column: 1; }
   .chapter-head h3 { font-size: clamp(2.25rem, 11vw, 2.75rem); }
-  .chapter-steps, .chapter-line { font-size: 1.375rem; }
+  .chapter-steps { font-size: 1.375rem; }
   .chapter-body { align-content: start; gap: var(--space-md); }
   .chapter-foot { align-self: end; gap: var(--space-xs); }
   .chapter .result { font-size: var(--text-sm); }
@@ -253,3 +251,5 @@ html:not(.js-motion) .drum [aria-hidden] { display: none; }
   .js-motion .flight img { order: 0; max-height: 44svh; min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .scene-canvas { animation: none; } }
+/* GSAP SplitText adds this class at run time; it keeps letters like "g" from being cut. */
+.rv-mask { padding-block-end: 0.16em; margin-block-end: -0.16em; }
