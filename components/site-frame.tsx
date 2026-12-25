@@ -1,19 +1,17 @@
-"use client";
-
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Navbar } from "@/components/navbar";
-import { PortfolioAssistant } from "@/components/portfolio-assistant";
+import { Footer } from "@/components/footer";
+import { SceneLoader } from "@/components/scene-loader";
+import { PageMotion } from "@/components/page-motion";
 
-type Props = {
-  children: ReactNode;
-};
-
-export function SiteFrame({ children }: Props) {
+export function SiteFrame({ children }: { children: ReactNode }) {
   return (
-    <main className="relative min-h-screen">
+    <>
+      <SceneLoader />
+      <PageMotion />
       <Navbar />
-      <div className="pt-24">{children}</div>
-      <PortfolioAssistant />
-    </main>
+      <main>{children}</main>
+      <Footer />
+    </>
   );
 }
