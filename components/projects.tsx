@@ -45,11 +45,11 @@ export function Projects() {
         links={[{ label: "Code", href: gh("plumbline") }]}
       />
       <Chapter
-        act="crime" name="Financial Crime Detection" tools="scikit-learn, NetworkX, Prometheus, Docker, Tableau"
-        steps={["Follows payments from account to account", "Finds money that goes round and comes back", "Scores every payment with a trained model"]}
-        stops={[0.28, 0.66]}
-        result="0.97 precision" note="at 0.81 recall on later payments it never saw. The data is synthetic; real fraud is harder."
-        caption="Generated payments, not customer data"
+        act="crime" name="Financial Crime Detection" tools="scikit-learn, NetworkX, Flask, Docker, Prometheus, Tableau"
+        steps={["Follows payments from account to account", "Finds money that goes round and comes back", "Scores every payment with a trained model", "Gives each alert to an analyst, with the facts"]}
+        stops={[0.28, 0.62, 0.86]}
+        result="0.85 precision" note="at 0.72 recall on later, real Bitcoin transactions. After a dark market closed, recall fell to 2%."
+        caption="Generated payments. The wall shows the Bitcoin result"
         links={[{ label: "Code", href: gh("Financial-Crime-Detection-Pipeline") }]}
       />
       <Chapter

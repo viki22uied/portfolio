@@ -349,7 +349,7 @@ export function plumbline(): Act {
 /** Financial Crime Detection: a river of payments. Some of the money curls away into rings; what gets flagged lines up as a wall. */
 export function crime(): Act {
   const scene = stage();
-  const N = 26000, COINS = 100, WRONG = [27, 54, 81]; // 3 in 100, the project's 0.97 precision
+  const N = 26000, COINS = 100, WRONG = [3, 9, 16, 22, 27, 35, 41, 48, 50, 57, 64, 72, 79, 86, 93]; // 15 in 100, the project's 0.85 precision on Bitcoin data
   const { next, normal } = seeded(29);
   const seedOf = new Float32Array(N * 4);
   for (let i = 0; i < N; i++) seedOf.set([next(), normal(), normal(), next()], i * 4);
@@ -369,7 +369,7 @@ export function crime(): Act {
   const face = drawn(256, 256, (g) => {
     g.fillStyle = "#c9c1b8"; g.fillRect(0, 0, 256, 256);
     g.strokeStyle = "#fff"; g.lineWidth = 12; g.beginPath(); g.arc(128, 128, 112, 0, 6.3); g.stroke();
-    g.fillStyle = "#3a2c22"; g.font = "700 150px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("₹", 128, 136);
+    g.fillStyle = "#3a2c22"; g.font = "700 150px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("₿", 128, 136);
   });
   const metal = { metalness: 0.72, roughness: 0.3 };
   const flat = yields(new THREE.MeshStandardMaterial({ ...metal, map: face }));
@@ -398,7 +398,7 @@ export function crime(): Act {
   let named = 0;
   return {
     scene, rest: 0.9,
-    shot: { pos: [0, 1.2, 21], at: [0, 0, 0], shift: 0.19, down: 0.02, span: 11, phoneDown: 0.07 },
+    shot: { pos: [0, 1.2, 21], at: [0, 0, 0], shift: 0.19, down: 0.02, span: 11, phoneDown: 0.04 },
     update({ p, enter, time, still }) {
       const t = (still ? 0 : time) + p * 9, found = ramp(p, 0.26, 0.44), wall = ramp(p, 0.64, 0.82);
       named = ramp(p, 0.84, 0.92);
@@ -433,6 +433,6 @@ export function crime(): Act {
       scene.rotation.y = (still ? 0 : Math.sin(time * 0.25) * 0.08) - 0.28 + p * 0.16;
       note.applyEuler(scene.rotation);
     },
-    labels: [{ text: "97 of 100 flagged payments are fraud", at: note, show: () => named }],
+    labels: [{ text: "85 of 100 flagged are illicit", at: note, show: () => named }],
   };
 }
