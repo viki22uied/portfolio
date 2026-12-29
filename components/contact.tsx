@@ -25,7 +25,8 @@ export function Contact() {
 
     setStatus("submitting");
     try {
-      const res = await fetch("/", {
+      // The static file, not "/": the page answers 200 to any POST, so a lost message looks sent.
+      const res = await fetch("/__forms.html", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: encodeForm(payload),
