@@ -24,14 +24,21 @@ export function RevealText({ as: Tag = "h2", type = "lines", ...props }: RevealT
     gsap.registerPlugin(ScrollTrigger, SplitText);
     const mm = gsap.matchMedia();
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const split = SplitText.create(ref.current!, {
-        type: type === "chars" ? "words,chars" : type,
-        mask: type,
-        charsClass: "rv", wordsClass: "rv", linesClass: "rv",
-        autoSplit: true,
-        onSplit: (self) => gsap.from(self[type], { ...vars[type], scrollTrigger: { trigger: ref.current, start: "top 85%", once: true } }),
-      });
-      return () => split.revert();
+      let split: SplitText | undefined;
+      // Splitting text is slow, so each heading waits until the reader is one screen away.
+      const near = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        split = SplitText.create(ref.current!, {
+          type: type === "chars" ? "words,chars" : type,
+          mask: type,
+          charsClass: "rv", wordsClass: "rv", linesClass: "rv",
+          autoSplit: true,
+          onSplit: (self) => gsap.from(self[type], { ...vars[type], scrollTrigger: { trigger: ref.current, start: "top 85%", once: true } }),
+        });
+      }, { rootMargin: "100% 0px" });
+      near.observe(ref.current!);
+      return () => { near.disconnect(); split?.revert(); };
     });
     return () => mm.revert();
   }, [type]);

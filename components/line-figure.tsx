@@ -13,9 +13,12 @@ export function LineFigure({ name, label }: { name: FigureName; label: string })
   const Figure = figures[name];
 
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setPlay(entry.isIntersecting), { threshold: 0.4 });
+    let seen = false;
+    const apply = () => setPlay(seen && !document.documentElement.hasAttribute("data-paused"));
+    const observer = new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; apply(); }, { threshold: 0.4 });
     observer.observe(ref.current!);
-    return () => observer.disconnect();
+    window.addEventListener("scene:pause", apply);
+    return () => { observer.disconnect(); window.removeEventListener("scene:pause", apply); };
   }, []);
 
   return <div ref={ref} className="line-figure"><Figure play={play} intensity={0.8} label={label} /></div>;

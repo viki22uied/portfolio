@@ -72,7 +72,7 @@ export function learningAid(): Act {
 
   return {
     scene, rest: 0.48,
-    shot: { pos: [-4, 6, 23], at: [0, 0.2, 0], shift: -0.2, down: 0.03, span: 14, phoneDown: 0.07 },
+    shot: { pos: [-4, 6, 23], at: [0, 0.2, 0], shift: -0.2, down: 0.03, span: 14, phoneDown: 0.01 },
     update({ p, enter, time, dt, still }) {
       const fly = ramp(p, 0.5, 0.74), find = ramp(p, 0.76, 0.96);
       uniforms.uClock.value = time;

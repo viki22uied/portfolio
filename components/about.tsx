@@ -3,7 +3,7 @@ const summary =
 
 export function About() {
   return (
-    <section id="about" className="about">
+    <section id="about" className="about" data-act="checks">
       <div className="container">
         <h2 className="visually-hidden">About</h2>
         <p className="statement">

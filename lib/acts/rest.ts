@@ -41,8 +41,9 @@ export function threads(): Act {
         vTint = vec4(heat(0.3 + 0.42 * aInfo.y + comet * 0.3) * (0.75 + comet * 1.6), mix(0.1, 0.85, lit) * step(u, uEnter * 1.3) * smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.88, u));
         vec3 view = (modelViewMatrix * vec4(at, 1.0)).xyz;
         gl_Position = projectionMatrix * vec4(push(view, view), 1.0);
-        // Quiet behind the text: the left side on wide screens, everywhere on a phone.
-        vTint.a *= mix(mix(0.07, 1.0, smoothstep(-0.35, 0.3, gl_Position.x / gl_Position.w)), 0.3, uTall);
+        // Quiet behind the text: the left side on wide screens, all but the bottom on a phone.
+        vec2 on = gl_Position.xy / gl_Position.w;
+        vTint.a *= mix(mix(0.05, 1.0, smoothstep(-0.12, 0.4, on.x)), mix(0.7, 0.07, smoothstep(-0.75, -0.4, on.y)), uTall);
       }`,
     fragmentShader: "varying vec4 vTint; void main() { gl_FragColor = vTint;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}",
   }));

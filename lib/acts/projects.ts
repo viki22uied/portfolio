@@ -13,7 +13,7 @@ export function deepwork(): Act {
   const W = 9, H = W / (1410 / 960);
   const shot = (name: string) => { const p = picture(`/scene/dw-${name}.webp`, W, H, 0.2); scene.add(p.group); return p; };
   const focus = shot("focus"), inbox = shot("inbox"), insights = shot("insights");
-  const moments = [0, 1, 2, 3, 4, 5].map((i) => shot(`t${i}`));
+  const moments = [0, 1, 3, 5].map((i) => shot(`t${i}`));
 
   // Messages from the classifier's own starter set, held in front of the window.
   const card = (source: string, text: string, tint = "#d3cbc4") => drawn(640, 150, (g) => {
@@ -60,19 +60,19 @@ export function deepwork(): Act {
 
   return {
     scene, rest: 0.45,
-    shot: { pos: [-3.5, 1.6, 17.5], at: [0, 0, 0], shift: 0.19, down: 0.01, span: 11.5, phoneDown: 0.1 },
+    shot: { pos: [-3.5, 1.6, 17.5], at: [0, 0, 0], shift: 0.19, down: 0.01, span: 11.5, phoneDown: 0.07 },
     update({ p, enter, time, dt, still }) {
-      const toInbox = ramp(p, 0.26, 0.4), toTime = ramp(p, 0.62, 0.74);
+      const toInbox = ramp(p, 0.26, 0.4), toTime = ramp(p, 0.64, 0.72), gone = ramp(p, 0.56, 0.64);
       const drift = still ? 0 : Math.sin(time * 0.5) * 0.12;
       focus.group.position.set(mix(0, -0.7, toInbox), mix(-3 + enter * 3, 1.9, toInbox) + drift, mix(0, -5, toInbox));
       focus.group.rotation.set((1 - enter) * -0.9, -0.42 + p * 0.5, 0);
-      focus.fade(1 - toTime, 1 - toInbox * 0.6);
+      focus.fade(1 - gone, 1 - toInbox * 0.6);
       insights.group.position.set(mix(4.6, 4.4, toInbox), mix(2.6, 2.6, toInbox) - drift, -6.5);
       insights.group.rotation.y = -0.42;
-      insights.fade((1 - toTime) * enter, 0.5);
+      insights.fade((1 - gone) * enter, 0.5);
       inbox.group.position.set(mix(5, 0.3, toInbox), mix(-1, 0, toInbox) + drift, mix(-9, 0.4, toInbox));
       inbox.group.rotation.set(0, mix(-1.3, -0.3, toInbox), 0);
-      inbox.fade(toInbox * (1 - toTime));
+      inbox.fade(toInbox * (1 - gone));
 
       held.forEach((h, i) => {
         const arrive = ramp(p, i * 0.022, 0.12 + i * 0.022), file = ramp(p, 0.24 + i * 0.012, 0.36 + i * 0.012);
@@ -91,13 +91,14 @@ export function deepwork(): Act {
       typed.group.rotation.set(0, mix(1.1, -0.3, land), 0);
       typed.fade(toInbox * (1 - ramp(p, 0.56, 0.64)) * land * (outcome === "BATCH" ? 0.6 : 1));
 
-      const now = ramp(p, 0.68, 0.76) * 0.4 + Math.max(0, (p - 0.76) / 0.24) * 4.6;
+      // The dial turns in clicks: each moment stands still to be read, then slides off to the side.
+      const clicks = Math.max(0, (p - 0.7) / 0.28) * (moments.length - 1), now = Math.min(moments.length - 1, Math.floor(clicks) + ramp(clicks % 1, 0.45, 1));
       moments.forEach((m, i) => {
         const away = i - now; // moments still ahead wait in the distance, passed ones fly by
-        m.group.position.set(away * 1.5 - 0.7, away * 1.05 + 0.3, -away * 3.6 - (1 - toTime) * 14);
+        m.group.position.set(away * 1.5 - 0.7 + Math.max(0, -away) * 15, away * 1.05 + 0.3, -away * 3.6 - (1 - toTime) * 14);
         m.group.rotation.y = -0.3;
         m.group.renderOrder = -i;
-        m.fade(toTime * (away < 0 ? Math.max(0, 1 + away * 4) : 1), 1 - Math.max(0, away) * 0.17);
+        m.fade(toTime * (1 - ramp(-away, 0.3, 0.8)), 1 - Math.min(1, Math.max(0, away)) * 0.6 - Math.max(0, away - 1) * 0.12);
       });
       turn.position.set(3.2, mix(-8, -2.75, toTime), 4.4);
       dial.rotation.y = now * 1.15 + p * 2;
@@ -121,13 +122,17 @@ export function paperpulse(): Act {
   const N = 1700, ROWS = 17;
   const { next } = seeded(3);
   const page = drawn(128, 166, (g) => {
-    g.fillStyle = "#b5aca4"; g.fillRect(0, 0, 128, 166);
+    const light = g.createLinearGradient(0, 0, 128, 166); light.addColorStop(0, "#f3ece2"); light.addColorStop(1, "#cfc4b8");
+    g.fillStyle = light; g.fillRect(0, 0, 128, 166);
     g.fillStyle = "#37303d"; g.fillRect(22, 14, 84, 6); g.fillRect(36, 25, 56, 5);
     g.fillStyle = "#8d8589";
     for (let y = 42; y < 152; y += 7) { g.fillRect(12, y, y % 35 === 0 ? 30 : 48, 3); g.fillRect(68, y, y % 28 === 0 ? 26 : 48, 3); }
     g.fillStyle = "#6b6168"; g.fillRect(68, 84, 48, 30);
   });
-  const sheets = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.62, 0.8), yields(new THREE.MeshLambertMaterial({ map: page, side: THREE.DoubleSide })), N);
+  const curl = new THREE.PlaneGeometry(0.62, 0.8, 3, 5), bend = curl.attributes.position;
+  for (let i = 0; i < bend.count; i++) bend.setZ(i, 0.16 * (bend.getY(i) ** 2 + bend.getX(i) * bend.getY(i) * 0.9));
+  curl.computeVertexNormals();
+  const sheets = new THREE.InstancedMesh(curl, yields(new THREE.MeshStandardMaterial({ roughness: 0.7, map: page, side: THREE.DoubleSide })), N);
   sheets.frustumCulled = false;
   scene.add(sheets);
 
@@ -137,15 +142,15 @@ export function paperpulse(): Act {
       a: next() * 6.283, r: 1 + next() ** 0.7 * 4, h: (next() - 0.5) * 8.4, speed: 0.12 + next() * 0.2, tumble: next() * 6.283,
       filed: V((row - (ROWS - 1) / 2) * 0.6, -1.4, 5 - col * 0.15), row, col,
       ranked: V(Math.cos(spin) * Math.sqrt(i) * 0.128, Math.sin(spin) * Math.sqrt(i) * 0.128 + 0.1, -i * 0.0035),
-      size: 0.34 + 0.75 * Math.exp(-i / 40), tint: heat(0.8 - 0.6 * (i / N) ** 0.6),
+      shade: 0.62 + next() * 0.5, size: 0.34 + 0.75 * Math.exp(-i / 40), tint: heat(0.8 - 0.6 * (i / N) ** 0.6),
     };
   });
-  const bone = new THREE.Color("#b3aaa4"), color = new THREE.Color(), dummy = new THREE.Object3D();
-  const chosen = V(0, 0, 0), bright = new THREE.Color("#ffffff");
+  const bone = new THREE.Color("#d8cec4"), color = new THREE.Color(), dummy = new THREE.Object3D();
+  const chosen = V(0, 0, 0), bright = new THREE.Color("#a8a29b");
   const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler();
   return {
     scene, rest: 0.78,
-    shot: { pos: [2, 3.2, 19], at: [0, 0, 0], shift: -0.19, down: 0.02, span: 11, phoneDown: 0.07 },
+    shot: { pos: [2, 3.2, 19], at: [0, 0, 0], shift: -0.19, down: 0.02, span: 11, phoneDown: 0.01 },
     update({ p, enter, time, still }) {
       const t = still ? 0 : time;
       const scan = 6 - ((p - 0.34) / 0.26) * 17;
@@ -162,6 +167,7 @@ export function paperpulse(): Act {
           q1.slerp(q2.setFromEuler(e.set(-0.22 - lift * 0.35, 0, 0)), file);
           color.copy(bone).lerp(heat(0.74), lift * 0.85);
         } else color.copy(bone);
+        color.multiplyScalar(mix(s.shade, 1, rank));
         if (rank > 0) {
           dummy.position.lerp(s.ranked, rank);
           dummy.position.z += Math.sin(rank * Math.PI) * 3;
@@ -186,6 +192,8 @@ export function paperpulse(): Act {
       sheets.instanceMatrix.needsUpdate = true;
       sheets.instanceColor!.needsUpdate = true;
       const files = ramp(p, 0.22, 0.34) * (1 - ramp(p, 0.62, 0.74));
+      sheets.scale.setScalar(1 - files * 0.2);
+      sheets.position.set(files * -1.1, files * 0.5, 0);
       sheets.rotation.set(files * 0.42, mix(0, 0.22, ramp(p, 0.6, 0.8)) + files * 0.45, 0);
     },
   };
@@ -235,7 +243,7 @@ export function refresh(): Act {
   let split = 0, rank = 0;
   return {
     scene, rest: 0.48,
-    shot: { pos: [0, 2.6, 19], at: [0, 0, 0], shift: 0.19, down: 0.03, span: 12, phoneDown: 0.07 },
+    shot: { pos: [0, 2.6, 19], at: [0, 0, 0], shift: 0.19, down: 0.03, span: 12, phoneDown: 0.01 },
     update({ p, enter, time, still }) {
       uniforms.uP.value = p; uniforms.uEnter.value = enter; uniforms.uClock.value = still ? 0 : time;
       split = ramp(p, 0.3, 0.42) * (1 - ramp(p, 0.56, 0.64)); rank = ramp(p, 0.78, 0.86);
@@ -287,7 +295,7 @@ export function plumbline(): Act {
   let found = 0;
   return {
     scene, rest: 0.92,
-    shot: { pos: [-7, 6, 24], at: [0, 0.4, 0], shift: -0.25, down: 0.02, span: 15, phoneDown: 0.07 },
+    shot: { pos: [-7, 6, 25.5], at: [0, 0.4, 0], shift: -0.07, down: 0.0, span: 15, phoneDown: 0.01 },
     update({ p, enter, time, dt, still, tall, ray }) {
       const form = ramp(p, 0.08, 0.3), sweep = still ? 9 : ((p - 0.34) / 0.36) * 1.25, settle = ramp(p, 0.3, 0.45);
       found = ramp(p, 0.74, 0.84);
@@ -398,7 +406,7 @@ export function crime(): Act {
   let named = 0;
   return {
     scene, rest: 0.9,
-    shot: { pos: [0, 1.2, 21], at: [0, 0, 0], shift: 0.19, down: 0.02, span: 11, phoneDown: 0.04 },
+    shot: { pos: [0, 1.2, 21], at: [0, 0, 0], shift: 0.19, down: 0.02, span: 11, phoneDown: -0.02 },
     update({ p, enter, time, still }) {
       const t = (still ? 0 : time) + p * 9, found = ramp(p, 0.26, 0.44), wall = ramp(p, 0.64, 0.82);
       named = ramp(p, 0.84, 0.92);

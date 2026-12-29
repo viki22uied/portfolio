@@ -10,23 +10,10 @@ export function PageMotion() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
     const mm = gsap.matchMedia();
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
+    mm.add("(prefers-reduced-motion: no-preference)", (context) => {
       const root = document.documentElement;
       root.classList.add("js-motion"); // globals.css sets up the 3D layouts only while this is set
 
-      // A mouse wheel moves in steps; glide between them. Touch, keys and the scrollbar keep the browser's own scrolling.
-      let goal = window.scrollY, gliding: gsap.core.Tween | undefined;
-      const glide = (y: number, duration: number) => {
-        goal = Math.max(0, Math.min(ScrollTrigger.maxScroll(window), y));
-        gliding = gsap.to(window, { scrollTo: { y: goal, autoKill: true }, duration, ease: "power3.out", overwrite: true });
-      };
-      const onWheel = (e: WheelEvent) => {
-        const box = (e.target as Element).closest("textarea");
-        if (e.ctrlKey || e.shiftKey || e.defaultPrevented || (box && box.scrollHeight > box.clientHeight)) return;
-        e.preventDefault();
-        const step = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? window.innerHeight : 1);
-        glide((gliding?.isActive() ? goal : window.scrollY) + step, 1.1);
-      };
       const onJump = (e: MouseEvent) => {
         const link = (e.target as Element).closest<HTMLAnchorElement>("a[href*='#']");
         const target = link && link.pathname === location.pathname && link.hash ? document.querySelector<HTMLElement>(link.hash) : null;
@@ -36,20 +23,23 @@ export function PageMotion() {
         const y = target.getBoundingClientRect().top + window.scrollY, far = window.innerHeight * 1.2;
         // From far away, start just before the section instead of rushing through everything between.
         if (Math.abs(y - window.scrollY) > far * 2) window.scrollTo({ top: y - Math.sign(y - window.scrollY) * far, behavior: "instant" });
-        glide(y, 1.4);
+        gsap.to(window, { scrollTo: { y, autoKill: true }, duration: 1.2, ease: "power3.out", overwrite: true });
         target.tabIndex = -1;
         target.focus({ preventScroll: true });
       };
-      window.addEventListener("wheel", onWheel, { passive: false });
       document.addEventListener("click", onJump);
 
-      const each = (selector: string, run: (el: HTMLElement) => void) => document.querySelectorAll<HTMLElement>(selector).forEach(run);
+      // One piece of set-up at a time, so the page can answer between them.
+      const jobs: (() => void)[] = [];
+      let timer = 0;
+      const work = () => { context.add(jobs.shift()!); if (jobs.length) timer = window.setTimeout(work); };
+      const each = (selector: string, run: (el: HTMLElement) => void) => { jobs.push(() => document.querySelectorAll<HTMLElement>(selector).forEach(run)); };
 
       each("[data-rise]", (el) => gsap.from(el, { y: 60, rotationX: -50, transformPerspective: 700, transformOrigin: "50% 0", autoAlpha: 0, duration: 1.1, ease: "expo.out", scrollTrigger: { trigger: el, start: "top 88%", once: true } }));
 
       each(".statement", (el) => gsap.from(el.children, {
         z: -700, y: 90, rotationX: -70, opacity: 0, ease: "power2.out", stagger: 0.12,
-        scrollTrigger: { trigger: el.closest("section"), start: "top 60%", end: "bottom bottom", scrub: 0.6 },
+        scrollTrigger: { trigger: el.closest("section"), start: "top 60%", end: "bottom 135%", scrub: 0.6 },
       }));
 
       each(".gallery", (el) => {
@@ -61,10 +51,10 @@ export function PageMotion() {
             c.style.setProperty("--off", Math.max(-1.2, Math.min(1.2, off)).toFixed(3));
           }
         };
+        // Phones swipe the row by hand; wider screens move it with the scroll.
+        if (window.innerWidth <= 720) { row.addEventListener("scroll", swing, { passive: true }); return swing(); }
         gsap.to(row, { x: () => window.innerWidth - row.scrollWidth, ease: "none", onUpdate: swing, scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: 0.5, invalidateOnRefresh: true, onRefresh: swing } });
       });
-
-      each(".drum ul", (el) => gsap.fromTo(el, { "--turn": -36 }, { "--turn": 324, ease: "none", scrollTrigger: { trigger: el.closest("section"), start: "top bottom", end: "bottom top", scrub: 0.6 } }));
 
       each(".paper", (el) => gsap.fromTo(el,
         { rotationX: 62, rotationZ: 9, z: -500, y: 200, transformPerspective: 1300 },
@@ -91,12 +81,13 @@ export function PageMotion() {
         gsap.to(state, { at: last + 0.3, ease: "none", onUpdate: place, scrollTrigger: { trigger: section, start: "top top", end: "bottom bottom", scrub: 0.6 } });
       });
 
-      ScrollTrigger.refresh();
+      jobs.push(() => ScrollTrigger.refresh());
+      timer = window.setTimeout(work);
       return () => {
-        window.removeEventListener("wheel", onWheel);
+        clearTimeout(timer);
         document.removeEventListener("click", onJump);
         root.classList.remove("js-motion");
-        each(".flight > li", (el) => el.removeAttribute("inert"));
+        document.querySelectorAll(".flight > li").forEach((el) => el.removeAttribute("inert"));
       };
     });
     return () => mm.revert();

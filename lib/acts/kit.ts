@@ -1,4 +1,7 @@
 import * as THREE from "three";
+import { clamp } from "@/lib/ease";
+
+export { clamp, ramp } from "@/lib/ease";
 
 /** What the engine tells an act on every frame. */
 export type Frame = {
@@ -25,9 +28,6 @@ export type Act = {
   click?: (ray: THREE.Ray) => boolean;
 };
 
-export const clamp = (x: number) => Math.min(1, Math.max(0, x));
-/** Smooth 0..1 as x goes from a to b. */
-export const ramp = (x: number, a: number, b: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const mix = THREE.MathUtils.lerp;
 /** Frame-rate independent easing towards a target. */
 export const chase = (from: number, to: number, dt: number, rate: number, still: boolean) => still ? to : mix(from, to, 1 - Math.exp(-dt * rate));
@@ -66,7 +66,7 @@ export function stage(fogNear?: number, fogFar?: number) {
 }
 
 export function drawn(width: number, height: number, draw: (g: CanvasRenderingContext2D) => void) {
-  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  const canvas = (typeof document === "undefined" ? new OffscreenCanvas(width, height) : Object.assign(document.createElement("canvas"), { width, height })) as HTMLCanvasElement;
   draw(canvas.getContext("2d")!);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -87,7 +87,9 @@ export function picture(src: string | THREE.Texture, width: number, height: numb
   for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) / width + 0.5, at.getY(i) / height + 0.5);
   let map = src as THREE.Texture;
   if (typeof src === "string") {
-    map = new THREE.TextureLoader().load(src, (t) => t.image.decode().then(() => LOADED.push(t), () => {}));
+    const loaded = map = new THREE.Texture();
+    map.flipY = false; // the loader turns the picture over, off the main thread
+    new THREE.ImageBitmapLoader().setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none" }).load(src, (image) => { loaded.image = image; loaded.needsUpdate = true; LOADED.push(loaded); }, undefined, () => {});
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
   }

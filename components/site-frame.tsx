@@ -10,7 +10,7 @@ export function SiteFrame({ children }: { children: ReactNode }) {
       <SceneLoader />
       <PageMotion />
       <Navbar />
-      <main>{children}</main>
+      <main id="content">{children}</main>
       <Footer />
     </>
   );

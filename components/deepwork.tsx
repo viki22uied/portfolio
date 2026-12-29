@@ -25,7 +25,7 @@ export function DeepWork() {
 
   return (
     <Chapter
-      act="deepwork" name="Deep Work AI" tools="Focus plugin for the Logitech MX Creative Console. Python, SQLite, Node.js"
+      act="deepwork" tools="Focus plugin for the Logitech MX Creative Console. Python, SQLite, Node.js"
       steps={["Holds GitHub, Slack and Jira notifications while you focus", "Scores each one, then holds it or lets it through", "Turn the dial to go back through your day"]}
       stops={[0.28, 0.63]}
       caption="The real app, showing its own sample data"
