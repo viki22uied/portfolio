@@ -42,49 +42,67 @@ export function checks(): Act {
   };
 }
 
-/** Education: a Galton board. Each ball turns left or right at every pin, and together they always make the same curve. */
-export function galton(): Act {
+/** Education: one ring for each year of the degree. They draw themselves in order, and the subjects land on the last one, the year I graduated. */
+export function orbit(): Act {
   const scene = stage(24, 50);
-  const N = 2600, ROWS = 12, GAP = 0.62, TOP = 4.5, STEP = 0.4, FLOOR = -4.8;
-  const { next } = seeded(23);
-  const path = new Float32Array(N * 4), rest = new Float32Array(N * 3), filled = new Array(ROWS + 1).fill(0);
-  for (let i = 0; i < N; i++) {
-    const bits = Math.floor(next() * 2 ** ROWS), bin = bits.toString(2).split("1").length - 1, k = filled[bin]++;
-    path.set([i / N, bits, next(), bin], i * 4);
-    rest.set([(bin - ROWS / 2) * GAP + ((k % 5) - 2) * 0.105, FLOOR + Math.floor(k / 15) * 0.092, (Math.floor(k / 5) % 3 - 1) * 0.13], i * 3);
-  }
-  const uniforms = { uFill: { value: 0 }, uClock: { value: 0 } };
-  const world = new THREE.Group();
-  const balls = dots(N, { aPath: [path, 4], aRest: [rest, 3] }, uniforms, `
-    float q = (uFill * 1.3 - aPath.x) / 0.3, r = clamp(q * 1.25, 0.0, 1.0) * ${ROWS}.0, x = 0.0, side = 0.0;
-    for (int i = 0; i < ${ROWS}; i++) {
-      side = mod(floor(aPath.y / exp2(float(i))), 2.0) - 0.5;
-      x += side * ${GAP} * smoothstep(0.0, 1.0, clamp(r - float(i), 0.0, 1.0));
-    }
-    float hop = abs(sin(r * 3.14159)) * 0.12 * step(0.01, r) * step(r, ${ROWS}.0 - 0.01), land = smoothstep(0.8, 1.0, q);
-    vec3 fall = vec3(x, ${TOP.toFixed(2)} - r * ${STEP} + hop, (aPath.z - 0.5) * 0.2);
-    vec3 wait = vec3((aPath.z - 0.5) * 1.6, ${(TOP + 0.45).toFixed(2)} + fract(aPath.z * 13.0) * 0.45, (fract(aPath.z * 7.0) - 0.5) * 0.5);
-    at = q < 0.0 ? wait : mix(fall, aRest, land * land);
-    size = 0.1;
-    float near = 1.0 - abs(aPath.w - ${ROWS / 2}.0) / ${ROWS / 2}.0;
-    tint = vec4(mix(vec3(0.62, 0.56, 0.5), heat(0.26 + near * 0.52), smoothstep(0.0, 1.0, q)), 1.0);`);
-  world.add(balls);
-  const pins = new THREE.InstancedMesh(new THREE.SphereGeometry(0.065, 14, 10), new THREE.MeshStandardMaterial({ color: "#d3cbc4", metalness: 0.8, roughness: 0.3 }), (ROWS * (ROWS + 1)) / 2);
-  const m = new THREE.Matrix4();
-  for (let r = 0, i = 0; r < ROWS; r++) for (let c = 0; c <= r; c++) pins.setMatrixAt(i++, m.makeTranslation((c - r / 2) * GAP, TOP - r * STEP - 0.18, 0));
-  world.add(pins);
-  const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(0.022, 4.6, 0.5), new THREE.MeshStandardMaterial({ color: "#5d5359", metalness: 0.7, roughness: 0.4 }), ROWS + 2);
-  for (let c = 0; c < ROWS + 2; c++) walls.setMatrixAt(c, m.makeTranslation((c - (ROWS + 1) / 2) * GAP, FLOOR + 2.2, 0));
-  world.add(walls);
+  const YEARS = ["2022", "2023", "2024", "2025", "2026"], SUBJECTS = ["Applied statistics", "Data analytics", "Data mining", "Machine learning", "Neural networks"];
+  const world = new THREE.Group(), BACK = -Math.PI / 2, TURN = Math.PI * 2, LAST = YEARS.length - 1;
+  const spot = (r: number, a: number, into = new THREE.Vector3()) => into.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.62, 48, 32), new THREE.MeshStandardMaterial({ color: heat(0.8), emissive: heat(0.62), emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.3 }));
+  world.add(core);
+
+  const rings = YEARS.map((_, i) => {
+    const r = 1.55 + i * 1.02, tone = heat(0.36 + i * 0.1).multiplyScalar(1 - i * 0.12); // under the glow limit, so the lines stay sharp
+    const circle = new THREE.CatmullRomCurve3(Array.from({ length: 96 }, (_, k) => spot(r, BACK + (k / 96) * TURN)), true);
+    const track = new THREE.Mesh(new THREE.TubeGeometry(circle, 256, 0.014, 6, true), new THREE.MeshBasicMaterial({ color: "#5b4d58" }));
+    const line = new THREE.Mesh(new THREE.TubeGeometry(circle, 256, 0.05, 10, true), new THREE.MeshStandardMaterial({ color: tone, emissive: tone, emissiveIntensity: 0.5, roughness: 0.45 }));
+    const mover = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), new THREE.MeshStandardMaterial({ color: "#e9dfd4", emissive: tone, emissiveIntensity: 0.5, roughness: 0.3 }));
+    world.add(track, line, mover);
+    return { r, line, mover, count: line.geometry.index!.count, drawn: 0, name: spot(r, BACK) };
+  });
+  const outer = rings[LAST].r;
+  const beads = SUBJECTS.map((_, i) => {
+    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.3, 40, 28), new THREE.MeshStandardMaterial({ color: heat(0.44 + i * 0.09), emissive: heat(0.44 + i * 0.09), emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.35 }));
+    world.add(bead);
+    return { bead, angle: ([212, 124, 76, 28, -22][i] * Math.PI) / 180, shown: 0, near: 0, at: new THREE.Vector3() };
+  });
+  world.rotation.x = 0.2;
   scene.add(world);
-  let fill = 0;
+
+  const names = rings.map(() => new THREE.Vector3()), put = new THREE.Vector3();
+  let now = 0, narrow = false;
   return {
     scene, rest: 1,
-    shot: { pos: [0, 1.5, 21], at: [0, 0.4, 0], shift: 0.21, down: 0.03, span: 11.5, phoneDown: 0.25 },
-    update({ p, time, dt, still }) {
-      fill = still ? 1 : chase(fill, ramp(p, 0.2, 0.72), dt, 3, false);
-      uniforms.uFill.value = fill; uniforms.uClock.value = time;
-      world.rotation.y = still ? -0.3 : -0.5 + p * 0.6 + Math.sin(time * 0.3) * 0.05;
+    shot: { pos: [0, 14.5, 18.5], at: [0, 0, 0], shift: 0.225, down: 0.02, span: 13.4, phoneDown: 0.26 },
+    update({ p, time, dt, still, tall, ray }) {
+      narrow = tall;
+      const t = still ? 0 : time, sway = Math.sin(t * 0.3) * 0.09;
+      world.rotation.z = Math.sin(t * 0.4) * 0.035;
+      world.updateMatrixWorld();
+      now = -1;
+      rings.forEach((ring, i) => {
+        ring.drawn = chase(ring.drawn, ramp(p, 0.14 + i * 0.045, 0.21 + i * 0.045), dt, 9, still);
+        ring.line.geometry.setDrawRange(0, Math.round((ring.drawn * ring.count) / 60) * 60); // whole segments only
+        ring.line.visible = ring.mover.visible = ring.drawn > 0.01;
+        if (ring.drawn > 0.3) now = i;
+        // The light draws the ring first, then keeps going round it.
+        spot(ring.r, BACK + ring.drawn * TURN + (ring.drawn > 0.99 ? t * (0.42 - i * 0.05) : 0), ring.mover.position);
+        if (i === LAST) ring.mover.scale.setScalar(Math.max(0.001, 1 - ramp(ring.drawn, 0.9, 1))); // makes room for the subjects
+        world.localToWorld(names[i].copy(ring.name));
+      });
+      core.scale.setScalar(1 + rings[LAST].drawn * 0.25 + Math.sin(t * 1.4) * 0.02);
+      beads.forEach((b, i) => {
+        b.shown = chase(b.shown, ramp(p, 0.36 + i * 0.02, 0.41 + i * 0.02), dt, 8, still);
+        spot(outer, b.angle + sway, b.bead.position).setY((1 - b.shown) * 5);
+        world.localToWorld(b.at.copy(b.bead.position));
+        b.near = chase(b.near, ray && ray.distanceToPoint(b.at) < 0.9 ? 1 : 0, dt, 9, still);
+        b.bead.scale.setScalar(Math.max(0.001, b.shown * (1 + b.near * 0.5)));
+        b.at.add(put.set(0, (tall ? 1.25 : 0.85) + b.near * 0.2, 0));
+      });
     },
+    labels: [
+      ...YEARS.map((text, i) => ({ text, at: names[i], show: () => (narrow && i !== now ? 0 : ramp(rings[i].drawn, 0.05, 0.4)) })),
+      ...SUBJECTS.map((text, i) => ({ text, at: beads[i].at, show: () => ramp(beads[i].shown, 0.6, 1) })),
+    ],
   };
 }

@@ -16,7 +16,7 @@ import { words } from "@/lib/ease";
 import { lossSurface, type RunState } from "@/lib/acts/loss";
 import { crime, deepwork, paperpulse, plumbline, refresh } from "@/lib/acts/projects";
 import { basin, gyroscope, threads } from "@/lib/acts/rest";
-import { checks, galton } from "@/lib/acts/study";
+import { checks, orbit } from "@/lib/acts/study";
 
 /** What the page knows and the engine needs. Positions are in CSS pixels from the top of the page. */
 export type View = {
@@ -56,7 +56,7 @@ export function engine(canvas: HTMLCanvasElement | OffscreenCanvas, send: (messa
   const compact = view.width < 768;
   const acts: Record<string, () => Act> = {
     loss: () => lossSurface(compact ? 40 : 64, (detail) => send({ run: detail })),
-    deepwork, paperpulse, refresh, plumbline, crime, aid: learningAid, threads, skills: gyroscope, basin, checks, galton,
+    deepwork, paperpulse, refresh, plumbline, crime, aid: learningAid, threads, skills: gyroscope, basin, checks, orbit,
   };
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
@@ -97,6 +97,8 @@ export function engine(canvas: HTMLCanvasElement | OffscreenCanvas, send: (messa
     for (const [name, detail] of slot.seen) act.on?.[name]?.(detail as never);
   };
 
+  const sharp = [renderer.getPixelRatio(), renderer.getPixelRatio()], LEAST = [0.75, 1]; // pixel ratio while the page moves, and at rest
+  let rests = false;
   let width = 1, height = 1, time = 0, frame = 0, last = 0, slow = 0, lost = false, quiet = 0, rested = -1, waiting = false, placed = false, ready = false, warm: Slot | undefined;
   const visible: Slot[] = [];
   let from: Slot | undefined, to: Slot | undefined, change = 1;
@@ -252,13 +254,12 @@ export function engine(canvas: HTMLCanvasElement | OffscreenCanvas, send: (messa
       quad.render(renderer); // compiles the dissolve as well
       warm = undefined; waiting = false; last = 0;
     }
-    // Slow machine: after a second of long frames, draw fewer pixels.
-    slow = waiting ? 0 : dt > 0.022 ? slow + 1 : Math.max(0, slow - 1);
-    if (slow > 45 && renderer.getPixelRatio() > 0.75) {
-      slow = 0;
-      renderer.setPixelRatio(renderer.getPixelRatio() * 0.8);
-      resize();
-    }
+    // Slow machine: draw fewer pixels while the page moves, and all of them again when it stops.
+    const calm = quiet > 0.4, part = calm ? 1 : 0;
+    slow = waiting || calm !== rests ? 0 : dt > (calm ? 0.034 : 0.022) ? slow + 1 : Math.max(0, slow - 1);
+    rests = calm;
+    if (slow > 45 && sharp[part] > LEAST[part]) { slow = 0; sharp[part] = Math.max(LEAST[part], sharp[part] * 0.8); }
+    if (sharp[part] !== renderer.getPixelRatio()) { renderer.setPixelRatio(sharp[part]); resize(); last = 0; }
     if (!still && !(view.paused && quiet > 3)) wake(); else last = 0; // paused and nothing to follow: stop drawing
   };
   function wake() {

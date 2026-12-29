@@ -2,7 +2,7 @@ import { RevealText } from "@/components/ui/reveal-text";
 
 export function Education() {
   return (
-    <section id="education" className="education" data-act="galton">
+    <section id="education" className="education" data-act="orbit">
       <div className="education-stage container">
         <h2 className="kicker" data-rise>Education</h2>
         <RevealText as="h3" type="words">B.Tech, Information Science and Technology</RevealText>

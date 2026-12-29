@@ -13,6 +13,7 @@ type Status = "idle" | "submitting" | "success" | "error";
 
 export function Contact() {
   const [status, setStatus] = useState<Status>("idle");
+  const [mail, setMail] = useState("");
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -35,6 +36,7 @@ export function Contact() {
       setStatus("success");
       form.reset();
     } catch {
+      setMail(`mailto:vigneshkumaru06@gmail.com?subject=${encodeURIComponent(`Message from ${payload.name}`)}&body=${encodeURIComponent(payload.message)}`);
       setStatus("error");
     }
   }
@@ -68,7 +70,7 @@ export function Contact() {
             </button>
             <p role="status">
               {status === "success" && "Message sent. I will reply by email."}
-              {status === "error" && "That did not send. Please email me instead."}
+              {status === "error" && <>This form is still in progress, so your message was not sent. <a href={mail}>Send it by email</a></>}
             </p>
           </div>
         </form>
